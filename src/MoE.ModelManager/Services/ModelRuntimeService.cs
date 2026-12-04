@@ -58,11 +58,6 @@ internal sealed class ModelRuntimeService : IModelRuntimeService
                 UseShellExecute = false,
                 WindowStyle = ProcessWindowStyle.Hidden,
             };
-            if (model.UsesNextRuntime)
-            {
-                SharedCudaRuntime.AddToPath(startInfo);
-            }
-
             foreach (string argument in LlamaArgumentsBuilder.Build(model, BackendPort))
             {
                 startInfo.ArgumentList.Add(argument);

@@ -53,9 +53,11 @@ from 0.997 to 0.659, 55.5 to 44.4 TPS):
 3. Add `"runtime": "next"` to the model's `models.json` entry. `benchmark-model.ps1` picks the same runtime.
 
 GitHub rejects release assets over 2 GiB. Both runtimes plus a private copy of the CUDA DLLs for each made a
-2.12 GiB MSIX, so only `Runtime` ships the CUDA runtime and the others load it through `PATH`
-(`SharedCudaRuntime.cs`), giving 1.59 GiB. Check `artifacts\*.msix` after `scripts\build-installer.ps1`
-before adding another build.
+2.12 GiB MSIX, so the CUDA runtime ships once, in the package root (see `MoE.ModelManager.csproj`), giving
+1.59 GiB. Packaged processes search the package root for DLLs but never `PATH`: v1.8.0.12 tried `PATH` and Qwen4
+silently ran on the CPU at ~15 TPS. After a packaging change, check that `ggml-cuda.dll` is among the
+llama-server process's loaded modules. Check `artifacts\*.msix` after `scripts\build-installer.ps1` before
+adding another build.
 
 To compare two builds without touching the bundled one:
 

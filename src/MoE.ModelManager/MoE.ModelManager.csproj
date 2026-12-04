@@ -34,12 +34,19 @@
       <Link>VideoRuntime\video-runtime.sh</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="..\..\runtime\llama.cpp\**\*">
+    <!-- The CUDA 12.4 runtime DLLs (cudart, cuBLAS, cuBLASLt, ~575 MB) ship once, in the package root. Packaged
+         processes search the package root for DLLs (not PATH), so Runtime, RuntimeNext and ImageRuntime all load
+         this copy. Shipping one copy per runtime made the MSIX 2.12 GiB, over GitHub's 2 GiB release-asset limit. -->
+    <Content Include="..\..\runtime\llama.cpp\cu*.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\runtime\llama.cpp\**\*" Exclude="..\..\runtime\llama.cpp\cu*.dll">
       <Link>Runtime\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <!-- Newer llama.cpp build for models the bundled one cannot run (models.json "runtime": "next"). Only the
-         server and its libraries ship; the CUDA runtime DLLs come from the Runtime folder above. -->
+         server and its libraries ship. -->
     <Content Include="..\..\runtime\llama.cpp-next\**\*" Exclude="..\..\runtime\llama.cpp-next\*.exe;..\..\runtime\llama.cpp-next\*-impl.dll">
       <Link>RuntimeNext\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -48,7 +55,6 @@
       <Link>RuntimeNext\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- The image runtime loads the CUDA runtime DLLs from the Runtime folder (SharedCudaRuntime). -->
     <Content Include="..\..\runtime\stable-diffusion.cpp\**\*" Exclude="..\..\runtime\stable-diffusion.cpp\cu*.dll">
       <Link>ImageRuntime\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
