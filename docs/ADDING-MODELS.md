@@ -52,8 +52,10 @@ from 0.997 to 0.659, 55.5 to 44.4 TPS):
    The app ships it as `RuntimeNext` and loads the CUDA DLLs from `Runtime` through `PATH`.
 3. Add `"runtime": "next"` to the model's `models.json` entry. `benchmark-model.ps1` picks the same runtime.
 
-The MSIX is close to GitHub's 2 GiB release-asset limit (about 2.1 GB with both runtimes), so check
-`artifacts\*.msix` after `scripts\build-installer.ps1` before adding a third build.
+GitHub rejects release assets over 2 GiB. Both runtimes plus a private copy of the CUDA DLLs for each made a
+2.12 GiB MSIX, so only `Runtime` ships the CUDA runtime and the others load it through `PATH`
+(`SharedCudaRuntime.cs`), giving 1.59 GiB. Check `artifacts\*.msix` after `scripts\build-installer.ps1`
+before adding another build.
 
 To compare two builds without touching the bundled one:
 
