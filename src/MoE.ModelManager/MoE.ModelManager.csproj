@@ -38,7 +38,18 @@
       <Link>Runtime\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="..\..\runtime\stable-diffusion.cpp\**\*">
+    <!-- Newer llama.cpp build for models the bundled one cannot run (models.json "runtime": "next"). Only the
+         server and its libraries ship; the CUDA runtime DLLs come from the Runtime folder above. -->
+    <Content Include="..\..\runtime\llama.cpp-next\**\*" Exclude="..\..\runtime\llama.cpp-next\*.exe;..\..\runtime\llama.cpp-next\*-impl.dll">
+      <Link>RuntimeNext\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\runtime\llama.cpp-next\llama-server.exe;..\..\runtime\llama.cpp-next\llama-server-impl.dll">
+      <Link>RuntimeNext\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- The image runtime loads the CUDA runtime DLLs from the Runtime folder (SharedCudaRuntime). -->
+    <Content Include="..\..\runtime\stable-diffusion.cpp\**\*" Exclude="..\..\runtime\stable-diffusion.cpp\cu*.dll">
       <Link>ImageRuntime\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

@@ -6,6 +6,7 @@ namespace MoE.ModelManager.Tests;
 public sealed class ModelBrandCatalogTests
 {
     [DataRow("qwen3.6-35b-a3b", "qwen.png", "Alibaba Cloud")]
+    [DataRow("qwen4-35b-a3b", "qwen.png", "Alibaba Cloud")]
     [DataRow("gemma-4-26b-a4b", "gemma.png", "Google")]
     [DataRow("inkling-2-mini", "thinkingmachines.png", "Thinking Machines Lab")]
     [DataRow("nemotron-3-nano-omni-30b-a3b", "nvidia.png", "NVIDIA")]

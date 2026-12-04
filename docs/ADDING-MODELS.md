@@ -43,6 +43,18 @@ The folder name never changes, so the `.csproj` and the release workflow need no
 Run `runtime\llama.cpp\llama-server.exe --help` and check that every flag in
 `src/MoE.ModelManager/Services/LlamaArgumentsBuilder.cs` still exists.
 
+**When a new model needs a build that slows an existing model, do not upgrade the bundled runtime.** Put the
+newer build in the second runtime instead (Qwen4, December 2026: b12973 cut Gemma 4's MTP draft acceptance
+from 0.997 to 0.659, 55.5 to 44.4 TPS):
+
+1. `settings.ps1` → `$LlamaNextRuntimeRelease`, and its hashes in `scripts/install-runtime.ps1`.
+2. `.\scripts\install-runtime.ps1 -Next` installs it into `runtime\llama.cpp-next` without the CUDA runtime DLLs.
+   The app ships it as `RuntimeNext` and loads the CUDA DLLs from `Runtime` through `PATH`.
+3. Add `"runtime": "next"` to the model's `models.json` entry. `benchmark-model.ps1` picks the same runtime.
+
+The MSIX is close to GitHub's 2 GiB release-asset limit (about 2.1 GB with both runtimes), so check
+`artifacts\*.msix` after `scripts\build-installer.ps1` before adding a third build.
+
 To compare two builds without touching the bundled one:
 
 ```powershell
@@ -121,6 +133,18 @@ the `CUDA0 model buffer`, `KV buffer` and `compute buffer` lines. Inkling taught
   cut it to 0.84 GB.
 - **Looped layers first.** Put the experts of layers that run several times per token on the GPU first.
 
+Qwen4 added three more:
+
+- **Lookup tables stay on the SSD.** Qwen4's 11.5 GB n-gram table (`per_layer_token_embd`) is read a few rows
+  per token: `"--load-mode", "mmap", "--lazy-mode", "on", "-ot", "per_layer_token_embd=CPU"`. The first
+  generation after load runs slower while rows reach the page cache, so judge TPS on later runs.
+- **Hybrid attention means cheap context.** With only 10 of 40 layers keeping a KV cache, 128K context at Q4 cost
+  ~0.9 GB of VRAM. Read the `llama_kv_cache: size =` line before assuming context is expensive.
+- **Measure noise first.** Run the same config twice, and a model you know (Qwen3.6) as a control. Background
+  apps moved results by ±15% within an hour, more than most flag changes.
+- **Things that did not help on 8 GB:** the GPU expert cache (`--moe-cache-mib`, slower over laptop PCIe), the
+  built-in MTP head with CPU experts, `--load-mode none --no-host` repacking, and E-core threads.
+
 Tuning order on the 8 GB RTX 4060:
 
 1. **`cpuMoeLayers`**: start high (all layers), lower it until load fails or `gpu_memory_mib` passes ~7,600 MiB.
@@ -160,6 +184,10 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/v1/chat/completions -C
 
 The response must have non-empty `content`. Repeat with `"chat_template_kwargs":{"enable_thinking":true}`
 and check that `reasoning_content` fills. If the template ignores `enable_thinking`, note that in the README.
+
+If the template reads `reasoning_effort` instead (Inkling), set `"thinkingOffReasoningEffort"` in `models.json`
+to the value it uses for "no thinking" (`"none"`). Leave it out when the template rejects unknown efforts:
+Qwen4 answers `"none"` with HTTP 500.
 
 ## 8. Docs, tests, release
 

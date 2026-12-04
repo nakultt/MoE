@@ -1,6 +1,10 @@
 param(
     [switch]$Force,
 
+    # Install the newer "next" runtime ($LlamaNextRuntimeRelease) into $LlamaNextRuntimeDir. It ships without the
+    # CUDA runtime DLLs; the app and the benchmark script load them from the main runtime folder.
+    [switch]$Next,
+
     # Install into another folder (for example to benchmark a newer build) instead of $LlamaRuntimeDir.
     [string]$Destination,
 
@@ -15,21 +19,27 @@ $repoRoot = Split-Path $PSScriptRoot -Parent
 if ([string]::IsNullOrWhiteSpace($Cuda)) {
     $Cuda = $LlamaRuntimeCuda
 }
+$release = $LlamaRuntimeRelease
+if ($Next) {
+    $release = $LlamaNextRuntimeRelease
+    $LlamaRuntimeDir = $LlamaNextRuntimeDir
+}
 if (-not [string]::IsNullOrWhiteSpace($Destination)) {
     $LlamaRuntimeDir = [IO.Path]::GetFullPath($Destination)
 }
 
 # To upgrade llama.cpp: change $LlamaRuntimeRelease in settings.ps1 and the hashes below
 # (GitHub shows each asset's sha256 digest on the release page).
-$release = $LlamaRuntimeRelease
 $baseName = "llama-$release-bin-win-cuda-$Cuda-x64.zip"
 $cudaName = "cudart-llama-bin-win-cuda-$Cuda-x64.zip"
 $baseUrl = "https://github.com/ggml-org/llama.cpp/releases/download/$release/$baseName"
 $cudaUrl = "https://github.com/ggml-org/llama.cpp/releases/download/$release/$cudaName"
 $expectedHashes = @{
     'llama-b12651-bin-win-cuda-12.4-x64.zip' = '1A6C090F76FAB41260B5B7597C6FB1ADD1FAD2EFAAC692AE2673A22366220A29'
-    'cudart-llama-bin-win-cuda-12.4-x64.zip' = '8C79A9B226DE4B3CACFD1F83D24F962D0773BE79F1E7B75C6AF4DED7E32AE1D6'
     'llama-b12651-bin-win-cuda-13.5-x64.zip' = '5AD87E0771F3A129F6461B5FC706D8C2C5E5B71B2BD1F953A4221CA4D7797FEF'
+    'llama-b12973-bin-win-cuda-12.4-x64.zip' = 'A66111DF88E53AEF4CFB17309BE34B5F368B8A072168EFBF8764B49A7DFF7AA2'
+    'cudart-llama-bin-win-cuda-12.4-x64.zip' = '8C79A9B226DE4B3CACFD1F83D24F962D0773BE79F1E7B75C6AF4DED7E32AE1D6'
+    'llama-b12973-bin-win-cuda-13.5-x64.zip' = 'DC5F735D0804CE17CEAE5BCA3CF6BECB22F165DF28620ED6F343432EA2F67226'
     'cudart-llama-bin-win-cuda-13.5-x64.zip' = 'C2BF4CC202BFBAAA7A0B75F5082457C3811326947BB216059B72839D844E9CBA'
 }
 foreach ($name in @($baseName, $cudaName)) {
@@ -80,7 +90,9 @@ foreach ($archive in @(
 
 New-Item -ItemType Directory -Path $LlamaRuntimeDir -Force | Out-Null
 Expand-Archive -LiteralPath (Join-Path $downloadDir $baseName) -DestinationPath $LlamaRuntimeDir -Force
-Expand-Archive -LiteralPath (Join-Path $downloadDir $cudaName) -DestinationPath $LlamaRuntimeDir -Force
+if (-not $Next) {
+    Expand-Archive -LiteralPath (Join-Path $downloadDir $cudaName) -DestinationPath $LlamaRuntimeDir -Force
+}
 
 if (-not (Test-Path -LiteralPath (Join-Path $LlamaRuntimeDir 'llama-server.exe'))) {
     throw 'Runtime installation did not produce llama-server.exe.'

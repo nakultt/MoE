@@ -38,7 +38,7 @@ internal sealed class ModelRuntimeService : IModelRuntimeService
             ValidateFiles(model);
             UpdateState(RuntimeStatus.Loading, model.Id, null, null);
 
-            string runtimePath = Path.Combine(AppContext.BaseDirectory, "Runtime", "llama-server.exe");
+            string runtimePath = GetRuntimePath(model);
             string logDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "MoEModelManager",
@@ -58,6 +58,11 @@ internal sealed class ModelRuntimeService : IModelRuntimeService
                 UseShellExecute = false,
                 WindowStyle = ProcessWindowStyle.Hidden,
             };
+            if (model.UsesNextRuntime)
+            {
+                SharedCudaRuntime.AddToPath(startInfo);
+            }
+
             foreach (string argument in LlamaArgumentsBuilder.Build(model, BackendPort))
             {
                 startInfo.ArgumentList.Add(argument);
@@ -123,9 +128,14 @@ internal sealed class ModelRuntimeService : IModelRuntimeService
         }
     }
 
+    private static string GetRuntimePath(ModelDefinition model) => Path.Combine(
+        AppContext.BaseDirectory,
+        model.UsesNextRuntime ? "RuntimeNext" : "Runtime",
+        "llama-server.exe");
+
     private static void ValidateFiles(ModelDefinition model)
     {
-        string runtimePath = Path.Combine(AppContext.BaseDirectory, "Runtime", "llama-server.exe");
+        string runtimePath = GetRuntimePath(model);
         if (!File.Exists(runtimePath))
         {
             throw new FileNotFoundException("The bundled llama-server runtime was not found.", runtimePath);

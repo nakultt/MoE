@@ -38,6 +38,31 @@ public sealed class ModelDefinitionTests
         Assert.IsTrue(videoModel.HasMultimodalInput);
     }
 
+    [TestMethod]
+    public void UsesNextRuntimeDefaultsToFalse()
+    {
+        Assert.IsFalse(CreateModel().UsesNextRuntime);
+    }
+
+    [DataRow("next", true)]
+    [DataRow("Next", true)]
+    [DataRow("default", false)]
+    [TestMethod]
+    public void UsesNextRuntimeReadsRuntimeName(string runtime, bool expected)
+    {
+        ModelDefinition model = new()
+        {
+            Id = "test-model",
+            DisplayName = "Test model",
+            Description = "Test description",
+            ModelPath = "model.gguf",
+            CacheType = "q8_0",
+            Runtime = runtime,
+        };
+
+        Assert.AreEqual(expected, model.UsesNextRuntime);
+    }
+
     private static ModelDefinition CreateModel(
         string? visionProjectorPath = null,
         string? draftModelPath = null,

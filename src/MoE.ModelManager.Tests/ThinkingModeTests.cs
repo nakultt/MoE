@@ -10,10 +10,20 @@ public sealed class ThinkingModeTests
     [TestMethod]
     public void ApplyDefaultThinkingMode_NoKwargs_DisablesThinkingAndReasoningEffort()
     {
-        JsonObject result = Apply("""{"model":"m","messages":[]}""");
+        JsonObject result = Apply("""{"model":"m","messages":[]}""", "none");
 
         Assert.IsFalse(result["chat_template_kwargs"]!["enable_thinking"]!.GetValue<bool>());
         Assert.AreEqual("none", result["chat_template_kwargs"]!["reasoning_effort"]!.GetValue<string>());
+    }
+
+    [TestMethod]
+    public void ApplyDefaultThinkingMode_NoModelEffort_SendsNoReasoningEffort()
+    {
+        // Qwen4's template rejects reasoning_effort "none" with an error.
+        JsonObject result = Apply("""{"model":"m","messages":[]}""", null);
+
+        Assert.IsFalse(result["chat_template_kwargs"]!["enable_thinking"]!.GetValue<bool>());
+        Assert.IsNull(result["chat_template_kwargs"]!["reasoning_effort"]);
     }
 
     [TestMethod]
@@ -60,9 +70,9 @@ public sealed class ThinkingModeTests
         Assert.AreEqual("high", result["reasoning_effort"]!.GetValue<string>());
     }
 
-    private static JsonObject Apply(string json)
+    private static JsonObject Apply(string json, string? thinkingOffReasoningEffort = "none")
     {
-        byte[] output = ThinkingModeDefaults.Apply(Encoding.UTF8.GetBytes(json));
+        byte[] output = ThinkingModeDefaults.Apply(Encoding.UTF8.GetBytes(json), thinkingOffReasoningEffort);
         return JsonNode.Parse(output)!.AsObject();
     }
 }

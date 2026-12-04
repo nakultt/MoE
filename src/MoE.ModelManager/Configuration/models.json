@@ -13,7 +13,8 @@
     "threads": 16,
     "draftModelPath": "E:\\Models\\gemma4\\MTP\\mtp-gemma-4-26B-A4B-it-Q8_0.gguf",
     "draftTokens": 2,
-    "measuredTokensPerSecond": 50.54
+    "measuredTokensPerSecond": 50.54,
+    "thinkingOffReasoningEffort": "none"
   },
   {
     "id": "inkling-2-mini",
@@ -30,10 +31,33 @@
     "draftModelPath": null,
     "draftTokens": 0,
     "measuredTokensPerSecond": 19.3,
+    "thinkingOffReasoningEffort": "none",
     "extraArguments": [
       "-ot", "blk\\.(0|1|2|3|4|5|13|14|15|16|17|18|19|20|21|22|23)\\.ffn_(gate_up|up|gate|down)_exps.*=CPU",
       "-ub", "128",
       "--no-op-offload"
+    ]
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "displayName": "Qwen4 35B A3B",
+    "description": "Hybrid DeltaNet + sparse attention MoE with vision; 128K context, n-gram table read from SSD, 29.6 TPS.",
+    "modelPath": "E:\\Models\\Qwen4-35B-A3B\\UD-Q4_K_XL\\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "visionProjectorPath": "E:\\Models\\Qwen4-35B-A3B\\mmproj-F16.gguf",
+    "visionImageTokens": 0,
+    "supportsReasoning": true,
+    "contextSize": 131072,
+    "cpuMoeLayers": 36,
+    "cacheType": "q4_0",
+    "threads": 16,
+    "draftModelPath": null,
+    "draftTokens": 0,
+    "measuredTokensPerSecond": 29.6,
+    "runtime": "next",
+    "extraArguments": [
+      "--load-mode", "mmap",
+      "--lazy-mode", "on",
+      "-ot", "per_layer_token_embd=CPU"
     ]
   },
   {
@@ -50,7 +74,8 @@
     "threads": 14,
     "draftModelPath": null,
     "draftTokens": 0,
-    "measuredTokensPerSecond": 41.18
+    "measuredTokensPerSecond": 41.18,
+    "thinkingOffReasoningEffort": "none"
   },
   {
     "id": "nemotron-3-nano-omni-30b-a3b",
@@ -68,6 +93,7 @@
     "threads": 16,
     "draftModelPath": null,
     "draftTokens": 0,
-    "measuredTokensPerSecond": 38.83
+    "measuredTokensPerSecond": 38.83,
+    "thinkingOffReasoningEffort": "none"
   }
 ]

@@ -115,6 +115,35 @@ if (Test-Path -LiteralPath $inklingMmproj) {
 }
 
 # ---------------------------------------------------------------------------
+# Qwen4 35B A3B — UD-Q4_K_XL (network + n-gram table) + vision projector
+# ---------------------------------------------------------------------------
+$qwen4Dir = Join-Path $ModelRoot 'Qwen4-35B-A3B'
+New-Item -ItemType Directory -Force -Path $qwen4Dir | Out-Null
+Write-Host "`n=== Qwen4 35B A3B ===" -ForegroundColor Cyan
+
+# Unsloth splits every quant in two: file 1 holds the network and the built-in MTP head (~24.7 GB), file 2 holds
+# only the per-layer n-gram ("engram") table (~11.5 GB), which the app reads from the SSD on demand.
+$qwen4Model = Join-Path $qwen4Dir 'UD-Q4_K_XL\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'
+$qwen4Table = Join-Path $qwen4Dir 'UD-Q4_K_XL\Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf'
+if ((Test-Path -LiteralPath $qwen4Model) -and (Test-Path -LiteralPath $qwen4Table)) {
+    Write-Host 'Qwen4 UD-Q4_K_XL GGUF already present.'
+} else {
+    Write-Host 'Downloading Qwen4 UD-Q4_K_XL GGUF (~36.2 GB)...'
+    hf download unsloth/Qwen4-35B-A3B-GGUF UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf --local-dir $qwen4Dir
+    if ($LASTEXITCODE -ne 0) { throw 'Qwen4 model download failed.' }
+}
+
+# Vision projector F16 (~900 MB)
+$qwen4Mmproj = Join-Path $qwen4Dir 'mmproj-F16.gguf'
+if (Test-Path -LiteralPath $qwen4Mmproj) {
+    Write-Host 'Qwen4 vision projector already present.'
+} else {
+    Write-Host 'Downloading Qwen4 vision projector F16 (~900 MB)...'
+    hf download unsloth/Qwen4-35B-A3B-GGUF mmproj-F16.gguf --local-dir $qwen4Dir
+    if ($LASTEXITCODE -ne 0) { throw 'Qwen4 vision projector download failed.' }
+}
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 Write-Host "`n=== Download summary ===" -ForegroundColor Green
@@ -126,5 +155,7 @@ Write-Host "Gemma 4 MTP Q4:    $gemmaMtpQ4"
 Write-Host "Gemma 4 MTP Q8:    $gemmaMtpQ8"
 Write-Host "Inkling model:     $inklingModel"
 Write-Host "Inkling projector: $inklingMmproj"
+Write-Host "Qwen4 model:       $qwen4Model"
+Write-Host "Qwen4 projector:   $qwen4Mmproj"
 Write-Host ''
 Write-Host 'If these paths do not match Configuration\models.json, update the JSON file.'

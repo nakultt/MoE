@@ -28,6 +28,7 @@ internal sealed class OpenAiProxyService : IApiProxyService
     private readonly IVideoRuntimeService _videoRuntimeService;
     private readonly IRequestTelemetryService _telemetryService;
     private readonly IModelControlService _controlService;
+    private readonly IModelCatalogService _catalogService;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private readonly string _networkSettingsPath;
     private NetworkApiSettings _networkSettings;
@@ -41,9 +42,11 @@ internal sealed class OpenAiProxyService : IApiProxyService
         IAudioRuntimeService audioRuntimeService,
         IVideoRuntimeService videoRuntimeService,
         IRequestTelemetryService telemetryService,
-        IModelControlService controlService)
+        IModelControlService controlService,
+        IModelCatalogService catalogService)
     {
         _controlService = controlService;
+        _catalogService = catalogService;
         _resources = resources;
         _httpClientFactory = httpClientFactory;
         _runtimeService = runtimeService;
@@ -220,6 +223,26 @@ internal sealed class OpenAiProxyService : IApiProxyService
         catch (JsonException)
         {
             return false;
+        }
+    }
+
+    private async Task<string?> GetThinkingOffReasoningEffortAsync(string requestedModel, CancellationToken cancellationToken)
+    {
+        string? modelId = string.IsNullOrWhiteSpace(requestedModel) ? _runtimeService.Current.ModelId : requestedModel;
+        if (string.IsNullOrWhiteSpace(modelId))
+        {
+            return null;
+        }
+
+        try
+        {
+            IReadOnlyList<ModelDefinition> models = await _catalogService.LoadAsync(cancellationToken);
+            return models.FirstOrDefault(model => model.Id.Equals(modelId, StringComparison.OrdinalIgnoreCase))
+                ?.ThinkingOffReasoningEffort;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return null;
         }
     }
 
@@ -1015,7 +1038,10 @@ internal sealed class OpenAiProxyService : IApiProxyService
             && path.Equals("/v1/chat/completions", StringComparison.OrdinalIgnoreCase))
         {
             requestBody = NormalizeLlamaMultimodalBody(requestBody);
-            requestBody = ThinkingModeDefaults.Apply(requestBody);
+            string? thinkingOffEffort = await GetThinkingOffReasoningEffortAsync(
+                ReadModelId(requestBody),
+                context.RequestAborted);
+            requestBody = ThinkingModeDefaults.Apply(requestBody, thinkingOffEffort);
         }
 
         bool isStreaming = IsStreamingRequest(requestBody);

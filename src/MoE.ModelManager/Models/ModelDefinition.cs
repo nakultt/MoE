@@ -98,6 +98,25 @@ public sealed class ModelDefinition
     public IReadOnlyList<string> ExtraArguments { get; init; } = [];
 
     /// <summary>
+    /// Gets the <c>reasoning_effort</c> sent with a non-thinking request, for templates that read
+    /// the effort instead of <c>enable_thinking</c> (Inkling 2: <c>none</c>). <see langword="null"/>
+    /// sends no effort, because some templates reject unknown values (Qwen4 accepts only
+    /// <c>xhigh</c>, <c>high</c>, <c>low</c> and <c>off</c>, and rejects <c>off</c> with thinking on).
+    /// </summary>
+    public string? ThinkingOffReasoningEffort { get; init; }
+
+    /// <summary>
+    /// Gets which bundled llama.cpp build runs the model: <c>default</c> (the <c>Runtime</c> folder) or
+    /// <c>next</c> (the <c>RuntimeNext</c> folder, a newer build for models the default one cannot run).
+    /// </summary>
+    public string Runtime { get; init; } = "default";
+
+    /// <summary>
+    /// Gets whether the model runs on the newer <c>RuntimeNext</c> build.
+    /// </summary>
+    public bool UsesNextRuntime => string.Equals(Runtime, "next", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Gets a value indicating whether MTP speculative decoding is configured.
     /// </summary>
     public bool HasDraftModel => !string.IsNullOrWhiteSpace(DraftModelPath) && DraftTokens > 0;

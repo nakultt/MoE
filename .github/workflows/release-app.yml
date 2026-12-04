@@ -71,6 +71,7 @@ jobs:
         shell: pwsh
         run: |
           .\scripts\install-runtime.ps1
+          .\scripts\install-runtime.ps1 -Next
           .\scripts\install-image-runtime.ps1
 
       - name: Restore, build, and test

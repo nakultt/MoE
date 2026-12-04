@@ -58,6 +58,7 @@ internal sealed class ImageRuntimeService : IImageRuntimeService
                 UseShellExecute = false,
                 WindowStyle = ProcessWindowStyle.Hidden,
             };
+            SharedCudaRuntime.AddToPath(startInfo);
             foreach (string argument in ImageRuntimeArgumentsBuilder.Build(model, BackendPort))
             {
                 startInfo.ArgumentList.Add(argument);

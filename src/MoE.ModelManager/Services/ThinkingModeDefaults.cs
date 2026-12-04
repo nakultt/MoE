@@ -17,13 +17,16 @@ internal static class ThinkingModeDefaults
     /// gets the same non-thinking default, and an explicit
     /// <c>chat_template_kwargs.enable_thinking</c> is always honoured. Inkling 2 reads
     /// <c>reasoning_effort</c> instead of <c>enable_thinking</c>, so a non-thinking request
-    /// also gets <c>reasoning_effort = "none"</c> unless the caller set an effort. Inkling still
+    /// also gets the model's <c>thinkingOffReasoningEffort</c> (Inkling: <c>"none"</c>) unless the
+    /// caller set an effort. Models without one get no effort: Qwen4's template rejects
+    /// <c>"none"</c> with an error. Inkling still
     /// writes a short plan at effort zero; a zero <c>reasoning_budget_tokens</c> must not be
     /// forced on it, because Inkling then loops on empty thinking blocks until the token limit.
     /// </remarks>
     /// <param name="body">The UTF-8 JSON chat completion request.</param>
+    /// <param name="thinkingOffReasoningEffort">The effort a non-thinking request gets, or <see langword="null"/> for none.</param>
     /// <returns>The request with the thinking defaults applied.</returns>
-    internal static byte[] Apply(ReadOnlySpan<byte> body)
+    internal static byte[] Apply(ReadOnlySpan<byte> body, string? thinkingOffReasoningEffort)
     {
         try
         {
@@ -48,10 +51,11 @@ internal static class ThinkingModeDefaults
                 && value.TryGetValue(out bool enabled)
                 && enabled;
             if (!thinking
+                && !string.IsNullOrWhiteSpace(thinkingOffReasoningEffort)
                 && !templateArguments.ContainsKey("reasoning_effort")
                 && !requestObject.ContainsKey("reasoning_effort"))
             {
-                templateArguments["reasoning_effort"] = "none";
+                templateArguments["reasoning_effort"] = thinkingOffReasoningEffort;
             }
 
             return JsonSerializer.SerializeToUtf8Bytes(requestObject);

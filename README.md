@@ -1,6 +1,6 @@
 # MoE Model Manager
 
-Native WinUI 3 desktop control center for local Inkling 2 Mini, Gemma 4, Qwen3.6, Nemotron 3 Nano Omni, FLUX.3 Image Klein, FLUX.2 Klein, FastWan2.2, NVIDIA Parakeet, and Kokoro models. It provides multimodal Markdown chat, image/video generation, speech transcription, text-to-speech playback, and an OpenAI-compatible API.
+Native WinUI 3 desktop control center for local Inkling 2 Mini, Gemma 4, Qwen4, Qwen3.6, Nemotron 3 Nano Omni, FLUX.3 Image Klein, FLUX.2 Klein, FastWan2.2, NVIDIA Parakeet, and Kokoro models. It provides multimodal Markdown chat, image/video generation, speech transcription, text-to-speech playback, and an OpenAI-compatible API.
 
 ## What is included
 
@@ -14,7 +14,7 @@ Native WinUI 3 desktop control center for local Inkling 2 Mini, Gemma 4, Qwen3.6
 - OpenAI-compatible `GET`/`POST`/`DELETE` proxy at `http://127.0.0.1:8081/v1`.
 - Headless mode (`moe-manager --headless`) and a localhost-only control API (`/moe/models`, `/moe/load`, `/moe/eject`, `/moe/shutdown`) so scripts and coding agents can start the app and load models without the window.
 - Request activity showing chat TPS, image duration, or completed video generation duration for desktop and external API calls.
-- Pinned llama.cpp runtime installer (`b12651`, CUDA 12.4) with Inkling 2 Mini looped-layer support and Nemotron Omni image, audio, and video input support.
+- Pinned llama.cpp runtime installer (`b12651`, CUDA 12.4) with Inkling 2 Mini looped-layer support and Nemotron Omni image, audio, and video input support, plus a second "next" runtime (`b12973`) for Qwen4.
 - Pinned official CUDA 12 stable-diffusion.cpp image runtime (`master-1117-0d71f96`) with native CUDA SageAttention.
 - Pinned FastVideo WSL runtime (`1b2b2a0`) with FP8 transformer quantization and layerwise offload.
 - In-process sherpa-onnx 2.0.3 audio runtime; Python and a separate audio server are not required.
@@ -70,6 +70,8 @@ Run the runtime installation scripts to download and compile native backends:
 ```powershell
 # Install llama.cpp release b12651 with CUDA 12.4 into runtime\llama.cpp (version set in settings.ps1)
 .\scripts\install-runtime.ps1
+# Install the newer b12973 build that Qwen4 needs into runtime\llama.cpp-next
+.\scripts\install-runtime.ps1 -Next
 
 # Download the pinned stable-diffusion.cpp CUDA 12 build (master-1117-0d71f96) into runtime\stable-diffusion.cpp
 .\scripts\install-image-runtime.ps1
@@ -80,7 +82,7 @@ Run the runtime installation scripts to download and compile native backends:
 Run the automated Hugging Face setup scripts to download model weights into `E:\Models` or another model directory:
 
 ```powershell
-# Download Qwen3.6 35B A3B, Gemma 4 26B A4B & Inkling 2 Mini GGUFs, vision projectors, and MTP draft models (~54 GB)
+# Download Qwen4 35B A3B, Qwen3.6 35B A3B, Gemma 4 26B A4B & Inkling 2 Mini GGUFs, vision projectors, and MTP draft models (~91 GB)
 .\scripts\setup-llm-models.ps1 -ModelRoot 'E:\Models'
 
 # Download the low-memory GGUF and build the combined NVIDIA vision+audio projector (~22 GB total download)
@@ -173,6 +175,7 @@ The pinned FastVideo checkout receives [an 8 GB compatibility patch](patches/fas
 
 | Model | Context | KV cache | CPU MoE layers | Speculative decoding | Sustained result |
 | --- | ---: | --- | ---: | --- | ---: |
+| Qwen4 35B A3B UD-Q4_K_XL (runtime b12973) | 131,072 | Q4 | 36 | Off (built-in MTP measured slower) | 29.6 TPS |
 | Qwen3.6 35B A3B Q4_K_M | 8,192 | F16 | 30 | Off | 41.18 TPS |
 | Gemma 4 26B A4B QAT UD-Q4_K_XL | 65,536 | Q4 | 20 | Q8 MTP, draft length 2 | 50.54 TPS |
 | Nemotron 3 Nano Omni 30B A3B APEX-I-Nano | 8,192 | Q8 | 40 | Off (no compatible draft tensors) | 38.83 TPS |
@@ -274,6 +277,33 @@ Inkling 2 Mini needs llama.cpp b12611 or newer (`inkling2_loop`), so the bundled
 
 Absolute numbers drift with laptop temperature; runtimes were alternated back to back. Change the build or CUDA version in `settings.ps1` and add its hashes to `scripts\install-runtime.ps1`; `install-runtime.ps1 -Destination runtime\llama.cpp-test -Cuda 13.5` installs a second copy for A/B tests with `benchmarks\benchmark-model.ps1 -RuntimeDir`.
 
+### Qwen4 35B A3B and the second llama.cpp runtime
+
+[Qwen4 35B A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (December 2026) is a 40-layer MoE (256 experts, 8 routed + 1 shared, 3B active) that interleaves 30 Gated DeltaNet layers with 10 Qwen Sparse Attention layers, plus a 20B-parameter n-gram embedding table ("engram") read at layer 2. The app uses Unsloth's [`UD-Q4_K_XL`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_XL): the first file (24.7 GB) holds the network and a built-in MTP head, the second (11.5 GB) holds only the n-gram table.
+
+**Runtime.** Qwen4 needs llama.cpp PR #33626 (b12969 or newer). b12973 cut Gemma 4's MTP draft acceptance from 0.997 to 0.659 (55.5 to 44.4 TPS, back to back; without the drafter both builds ran Gemma at 41–42 TPS, and Qwen3.6, Inkling and Nemotron were unchanged). So the app ships two builds: `Runtime` (b12651) for every existing model and `RuntimeNext` (b12973) for models with `"runtime": "next"` in `models.json`. `RuntimeNext` ships only `llama-server` and its libraries and loads the CUDA runtime DLLs from `Runtime` through `PATH`.
+
+**Memory.** Only the 10 sparse-attention layers keep a KV cache (2 KV heads), so 32K context costs 340 MiB at Q8 plus an 85 MiB indexer cache, and 128K fits at Q4. The n-gram table stays memory-mapped on the SSD (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`): each token reads a few 128-value rows, and Windows keeps hot rows in the page cache. The first generation after a load runs about 20–25% slower while those rows come in.
+
+Tuning findings on 8 GB VRAM + 32 GB RAM (32K context unless noted; absolute numbers drift ±15% with other load on the PC, so compare rows measured together):
+
+| Qwen4 configuration | Median TPS | VRAM |
+| --- | ---: | ---: |
+| `-ncmoe 33` | 30.65 (overflows VRAM) | 7,830 MiB |
+| `-ncmoe 34` | 30.8 (36.2 best run) | 7,656 MiB |
+| **`-ncmoe 36`** | **34.62** | 6,491 MiB |
+| `-ncmoe 38` | 32.74 | 5,367 MiB |
+| `-ncmoe 40` | 30.63 | 4,244 MiB |
+| `-ncmoe 40` + `--moe-cache-mib 2500–3000` (GPU expert cache) | 20.2–20.5 | 6.4–6.9 GiB |
+| `-ncmoe 37` + built-in MTP, draft 1 / 2 / 3 | 33.8 / 30.2 / 26.1 (acceptance ~0.40) | 6.5 GiB |
+| `--load-mode none --no-host` (CPU weight repacking) | 27.73 vs 29.93 mmap | 6.1 GiB |
+| 8 P-core threads (`-C 0x5555`) / 20 threads with E-cores | 29.63 / 21.42 vs 25.84 at 16 | |
+| **Shipped: `-ncmoe 36`, 128K context, Q4 KV, 16 threads, vision** | **29.6** (5 runs) | 6,991 MiB |
+
+- The GPU expert cache (`--moe-cache-mib`, in mainline since November 2026) was slower at every size: uploading experts over the laptop's PCIe costs more than computing them on the CPU.
+- The built-in MTP head works with `--spec-type draft-mtp` and no separate draft file, but every drafted token is verified through CPU-resident experts, so it stays off.
+- `--load-mode none` without `--no-host` puts the CPU experts in ~12 GB of pinned memory (shown as shared GPU memory) and fails with `CUDA error: shared object initialization failed`.
+
 ### Inkling 2 Mini 26.4B
 
 [Thinking Machines Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) is a looped MoE: 24 layers with 128 experts (8 active), where layers 6–17 run three times per token, so every token takes 48 layer passes. The app uses Unsloth's mainline-layout [`UD-Q4_K_XL`](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/main/Mainline_Support) (17.6 GB) and the F16 vision projector.
@@ -339,11 +369,13 @@ Gemma matches Inkling's accuracy at 3.5x the speed, so it stays the default. Qwe
 
 ## Reasoning and context use
 
-All four chat models expose a thinking channel, so `supportsReasoning` is set for each of them in `Configuration/models.json` and the **Think** menu is live for all four.
+All five chat models expose a thinking channel, so `supportsReasoning` is set for each of them in `Configuration/models.json` and the **Think** menu is live for all five.
 
 ### Every request defaults to non-thinking
 
 The model templates disagree about their own default: Qwen3.6 and Nemotron Omni think unless told otherwise, while Gemma 4 defaults to a direct answer. To make behaviour uniform, `OpenAiProxyService` injects `chat_template_kwargs.enable_thinking=false` into any `/v1/chat/completions` request that does not set the field. An explicit `true` or `false` from a client is always honoured, so opting in stays a one-field change.
+
+Inkling 2 reads `reasoning_effort` instead, so a non-thinking request also gets the model's `thinkingOffReasoningEffort` from `models.json` (`"none"`, also set for Gemma, Qwen3.6 and Nemotron to keep their earlier behaviour). Qwen4 has none: its template accepts only `xhigh`, `high`, `low` and `off`, answers `"none"` with HTTP 500, and rejects `off` combined with `enable_thinking=true`, so it gets `enable_thinking=false` alone.
 
 The desktop **Reasoning** switch in the **Think** menu is also off by default.
 
@@ -392,6 +424,7 @@ This section provides complete, production-ready documentation of the OpenAI-com
 | --- | --- | --- | --- |
 | `inkling-2-mini` | Text (LLM) | llama.cpp (CUDA) | Inkling 2 Mini 26.4B looped MoE (3.4B active), UD-Q4_K_XL, 32K context, 19.3 TPS, vision-capable |
 | `gemma-4-26b-a4b` | Text (LLM) | llama.cpp (CUDA) | Gemma 4 26B A4B, QAT UD-Q4_K_XL with Q8 MTP, 64K context, 50.54 TPS, vision-capable (default) |
+| `qwen4-35b-a3b` | Text (LLM) | llama.cpp b12973 (CUDA) | Qwen4 35B A3B, UD-Q4_K_XL, 128K context, 29.6 TPS, vision-capable |
 | `qwen3.6-35b-a3b` | Text (LLM) | llama.cpp (CUDA) | Qwen3.6 35B A3B, Q4_K_M, 41.18 TPS, vision-capable |
 | `nemotron-3-nano-omni-30b-a3b` | Text output, omni input | llama.cpp (CUDA/CPU) | Nemotron 3 Nano Omni community GGUF; text, image, audio, and video understanding with optional reasoning |
 | `flux.3-image-klein` | Image | stable-diffusion.cpp (CUDA) | FLUX.3 Image Klein 5.6B, Q4_K, 16-step distilled, Qwen3-VL 4B encoder (default) |
@@ -563,7 +596,7 @@ Returned when no model of the appropriate type is loaded.
 
 Standard OpenAI chat completions endpoint. Supports both streaming (SSE) and non-streaming responses. Qwen and Gemma accept text and images. Nemotron Omni accepts interleaved text, image, audio, and video content.
 
-**Prerequisite:** A text model (`qwen3.6-35b-a3b`, `gemma-4-26b-a4b`, or `nemotron-3-nano-omni-30b-a3b`) must be loaded.
+**Prerequisite:** A text model (`qwen4-35b-a3b`, `qwen3.6-35b-a3b`, `gemma-4-26b-a4b`, or `nemotron-3-nano-omni-30b-a3b`) must be loaded.
 
 #### Request body — Text only
 
@@ -1765,7 +1798,7 @@ Invoke-RestMethod `
     -Body $body
 ```
 
-Text model IDs are `inkling-2-mini`, `gemma-4-26b-a4b`, `qwen3.6-35b-a3b` and `nemotron-3-nano-omni-30b-a3b`; image model IDs are `flux.3-image-klein` and `flux.2-klein-4b`; the video model ID is `fastwan2.2-ti2v-5b`. Audio endpoints accept `kokoro-82m` and `parakeet-tdt-0.6b-v3`. Requests from the built-in UI are labeled **Desktop**; requests from other processes are labeled **External**.
+Text model IDs are `inkling-2-mini`, `gemma-4-26b-a4b`, `qwen4-35b-a3b`, `qwen3.6-35b-a3b` and `nemotron-3-nano-omni-30b-a3b`; image model IDs are `flux.3-image-klein` and `flux.2-klein-4b`; the video model ID is `fastwan2.2-ti2v-5b`. Audio endpoints accept `kokoro-82m` and `parakeet-tdt-0.6b-v3`. Requests from the built-in UI are labeled **Desktop**; requests from other processes are labeled **External**.
 
 Load the relevant STT or TTS model in the app, then use its OpenAI-compatible speech endpoint. The first version intentionally uses WAV for both input and output:
 

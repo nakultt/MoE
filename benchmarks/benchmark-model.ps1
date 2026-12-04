@@ -58,19 +58,21 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot -Parent
 . (Join-Path $root 'settings.ps1')
-if ([string]::IsNullOrWhiteSpace($RuntimeDir)) {
-    $RuntimeDir = $LlamaRuntimeDir
-}
-$server = Join-Path $RuntimeDir 'llama-server.exe'
-if (-not (Test-Path -LiteralPath $server)) {
-    throw "llama-server.exe was not found at $server"
-}
-
 $catalogPath = Join-Path $root 'src\MoE.ModelManager\Configuration\models.json'
 $model = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json | Where-Object { $_.id -eq $ModelId }
 if ($null -eq $model) {
     throw "Model '$ModelId' is not in $catalogPath"
 }
+if ([string]::IsNullOrWhiteSpace($RuntimeDir)) {
+    # Same choice as the app: "runtime": "next" models run on the newer build.
+    $RuntimeDir = if ($model.runtime -eq 'next') { $LlamaNextRuntimeDir } else { $LlamaRuntimeDir }
+}
+$server = Join-Path $RuntimeDir 'llama-server.exe'
+if (-not (Test-Path -LiteralPath $server)) {
+    throw "llama-server.exe was not found at $server"
+}
+# The next runtime ships without the CUDA runtime DLLs; load them from the default runtime like the app does.
+$env:PATH = "$LlamaRuntimeDir;$env:PATH"
 if (-not (Test-Path -LiteralPath $model.modelPath)) {
     throw "The GGUF was not found at $($model.modelPath)"
 }
