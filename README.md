@@ -364,7 +364,7 @@ For direct llama.cpp use without the desktop app:
 
 ## Local model quality test
 
-A hard, auto-graded 31-item test (November 2026) compared the three main chat models through the app API with thinking off: 7 math, 7 logic, 5 coding tasks run against unit tests, 4 strict instruction-following tasks and 8 tool-calling scenarios (tool choice, no-tool restraint, parallel calls, nested and typed arguments, answering from a tool result).
+A hard, auto-graded 31-item test (November 2026) compared the main chat models through the app API with thinking off (Qwen4 added December 2026): 7 math, 7 logic, 5 coding tasks run against unit tests, 4 strict instruction-following tasks and 8 tool-calling scenarios (tool choice, no-tool restraint, parallel calls, nested and typed arguments, answering from a tool result).
 
 ![Hard test score vs average seconds per question](docs/images/local-llm-hard-test.png)
 
@@ -372,9 +372,10 @@ A hard, auto-graded 31-item test (November 2026) compared the three main chat mo
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **Gemma 4 26B A4B** | 7/7 | 7/7 | 4/5 | 4/4 | 8/8 | **30/31** | **7.4** |
 | Inkling 2 Mini 26.4B | 7/7 | 7/7 | 4/5 | 4/4 | 8/8 | **30/31** | 25.9 |
+| Qwen4 35B A3B | 7/7 | 7/7 | 4/5 | 3/4 | 8/8 | 29/31 | 9.9 |
 | Qwen3.6 35B A3B | 7/7 | 7/7 | 5/5 | 3/4 | 7/8 | 29/31 | 11.4 |
 
-Gemma matches Inkling's accuracy at 3.5x the speed, so it stays the default. Qwen invented a stock price instead of calling the stock tool.
+Gemma matches Inkling's accuracy at 3.5x the speed, so it stays the default. Qwen3.6 invented a stock price instead of calling the stock tool. Qwen4 fixes that and passes every tool test, but misses one coding task (longest palindrome) and one strict instruction (the acrostic).
 
 ## Reasoning and context use
 
