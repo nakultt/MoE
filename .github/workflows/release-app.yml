@@ -74,12 +74,19 @@ jobs:
           .\scripts\install-runtime.ps1 -Next
           .\scripts\install-image-runtime.ps1
 
-      - name: Restore, build, and test
+      # One command per step: a pwsh step reports only its last exit code, so passing tests would hide a failed
+      # build in a shared step.
+      - name: Restore
         shell: pwsh
-        run: |
-          dotnet restore MoE.slnx -p:Configuration=Release
-          dotnet build MoE.slnx -c Release --no-restore
-          dotnet test src\MoE.ModelManager.Tests\MoE.ModelManager.Tests.csproj -c Release --no-build
+        run: dotnet restore MoE.slnx -p:Configuration=Release
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build MoE.slnx -c Release --no-restore
+
+      - name: Test
+        shell: pwsh
+        run: dotnet test src\MoE.ModelManager.Tests\MoE.ModelManager.Tests.csproj -c Release --no-build
 
       - name: Build signed MSIX
         shell: pwsh

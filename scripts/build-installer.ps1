@@ -4,6 +4,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# ErrorActionPreference does not cover native commands, so check each one. Otherwise a failed publish would
+# package whatever an earlier run left in artifacts\publish.
+function Assert-LastExitCode([string]$Step) {
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Step failed with exit code $LASTEXITCODE."
+    }
+}
+
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $projectPath = Join-Path $repoRoot 'src\MoE.ModelManager\MoE.ModelManager.csproj'
 $manifestPath = Join-Path $repoRoot 'src\MoE.ModelManager\Package.appxmanifest'
@@ -22,6 +30,7 @@ $winAppPath = Join-Path $env:USERPROFILE '.nuget\packages\microsoft.windows.sdk.
 
 if (-not (Test-Path -LiteralPath $winAppPath)) {
     dotnet restore $projectPath
+    Assert-LastExitCode 'dotnet restore'
 }
 if (-not (Test-Path -LiteralPath $winAppPath)) {
     throw "winapp.exe was not restored at $winAppPath"
@@ -29,6 +38,7 @@ if (-not (Test-Path -LiteralPath $winAppPath)) {
 
 New-Item -ItemType Directory -Force -Path $artifactDirectory,$publishDirectory | Out-Null
 dotnet publish $projectPath -c Release -p:Platform=x64 -r win-x64 --self-contained true -o $publishDirectory
+Assert-LastExitCode 'dotnet publish'
 
 if ($RegenerateCertificate -or -not (Test-Path -LiteralPath $certificatePath)) {
     & $winAppPath cert generate `
@@ -37,6 +47,7 @@ if ($RegenerateCertificate -or -not (Test-Path -LiteralPath $certificatePath)) {
         --export-cer `
         --valid-days 1095 `
         --if-exists Overwrite
+    Assert-LastExitCode 'winapp cert generate'
 }
 if (-not (Test-Path -LiteralPath $publicCertificatePath)) {
     $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new(
@@ -64,6 +75,7 @@ if (Test-Path -LiteralPath $packagePath) {
     --output $packagePath `
     --cert $certificatePath `
     --cert-password $certificatePassword
+Assert-LastExitCode 'winapp package'
 
 Copy-Item -LiteralPath $publicCertificatePath -Destination (Join-Path $artifactDirectory 'MoE.ModelManager-devcert.cer') -Force
 
