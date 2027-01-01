@@ -10,6 +10,8 @@ public sealed class ModelBrandCatalogTests
     [DataRow("gemma-4-26b-a4b", "gemma.png", "Google")]
     [DataRow("inkling-2-mini", "thinkingmachines.png", "Thinking Machines Lab")]
     [DataRow("nemotron-3-nano-omni-30b-a3b", "nvidia.png", "NVIDIA")]
+    [DataRow("nemotron-3-nano-4b", "nvidia.png", "NVIDIA")]
+    [DataRow("qwen3-vl-4b", "qwen.png", "Alibaba Cloud")]
     [DataRow("parakeet-v3-kokoro-82m", "nvidia.png", "NVIDIA")]
     [DataRow("kokoro", "kokoro.png", "hexgrad")]
     [DataRow("flux.3-image-klein", "flux.png", "Black Forest Labs")]

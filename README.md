@@ -1,12 +1,12 @@
 # MoE Model Manager
 
-Native WinUI 3 desktop control center for local Inkling 2 Mini, Gemma 4, Qwen4, Qwen3.6, Nemotron 3 Nano Omni, FLUX.3 Image Klein, FLUX.2 Klein, FastWan2.2, NVIDIA Parakeet, and Kokoro models. It provides multimodal Markdown chat, image/video generation, speech transcription, text-to-speech playback, and an OpenAI-compatible API.
+Native WinUI 3 desktop control center for local Inkling 2 Mini, Gemma 4, Qwen4, Qwen3.6, Nemotron 3 Nano Omni, LFM2.5, Qwen3.5, Nemotron 3 Nano, Qwen3, FLUX.3 Image Klein, FLUX.2 Klein, FastWan2.2, NVIDIA Parakeet, and Kokoro models. It provides multimodal Markdown chat, image/video generation, speech transcription, text-to-speech playback, and an OpenAI-compatible API.
 
 ## What is included
 
 - Windows 11 Fluent interface: navigation pane (Chat, Images, Video, Audio, Models, API & activity, Settings), Mica backdrop, light/dark/high-contrast themes, and publisher logos for every model.
 - Model selection, load, eject, and live runtime status, with a **Models** page that lists every runtime, its files, and any load error.
-- Streaming local chat with native Markdown rendering and image, audio, or video attachments. All four chat models can switch reasoning on or off per request with a thinking-token budget, a context-window ring shows how much of the window the conversation has consumed, and **New chat** clears prior context without ejecting the model.
+- Streaming local chat with native Markdown rendering and image, audio, or video attachments. Most chat models can switch reasoning on or off per request with a thinking-token budget, a context-window ring shows how much of the window the conversation has consumed, and **New chat** clears prior context without ejecting the model.
 - Saved chat history on this PC: reopen, rename, delete, or export conversations as Markdown, and turn saving off or clear all history in **Settings**.
 - FLUX.3 Image Klein (default) and FLUX.2 Klein image generation with a model picker, size selection, in-app preview, automatic local saving, and cancel support.
 - FastWan2.2 three-step video generation with Turbo, Balanced, and Quality presets, in-app MP4 playback, local saving, and stop/eject support.
@@ -82,7 +82,8 @@ Run the runtime installation scripts to download and compile native backends:
 Run the automated Hugging Face setup scripts to download model weights into `E:\Models` or another model directory:
 
 ```powershell
-# Download Qwen4 35B A3B, Qwen3.6 35B A3B, Gemma 4 26B A4B & Inkling 2 Mini GGUFs, vision projectors, and MTP draft models (~91 GB)
+# Download Qwen4 35B A3B, Qwen3.6 35B A3B, Gemma 4 26B A4B, Inkling 2 Mini GGUFs, vision projectors, MTP draft models,
+# and the small LFM2.5, Qwen3.5 and Nemotron 3 Nano 4B models (~112 GB)
 .\scripts\setup-llm-models.ps1 -ModelRoot 'E:\Models'
 
 # Download the low-memory GGUF and build the combined NVIDIA vision+audio projector (~22 GB total download)
@@ -180,8 +181,16 @@ The pinned FastVideo checkout receives [an 8 GB compatibility patch](patches/fas
 | Gemma 4 26B A4B QAT UD-Q4_K_XL | 65,536 | Q4 | 20 | Q8 MTP, draft length 2 | 50.54 TPS |
 | Nemotron 3 Nano Omni 30B A3B APEX-I-Nano | 8,192 | Q8 | 40 | Off (no compatible draft tensors) | 38.83 TPS |
 | Inkling 2 Mini 26.4B UD-Q4_K_XL | 32,768 | Q8 | 17 of 24 (`-ot`, loop core 6–12 on GPU) | Off (DSpark measured slower) | 19.30 TPS |
+| LFM2.5 8B A1B Q4_K_M | 32,768 | F16 | 0 | Off | 140.18 TPS |
+| Qwen3 4B Q4_K_M | 32,768 | Q8 | 0 (dense) | Off | 61.67 TPS |
+| Qwen3-VL 4B Instruct Q4_K_M (text only) | 32,768 | Q8 | 0 (dense) | Off | 59.92 TPS |
+| Nemotron 3 Nano 4B Q8_0 | 32,768 | Q8 | 0 (dense) | Off | 44.7 TPS (chat requests) |
+| Qwen3.5 4B Q8_0 | 32,768 | Q8 | 0 (dense) | Off | 36.77 TPS |
+| Qwen3.5 9B Q4_K_M | 32,768 | Q8 | 0 (dense) | Off | 31.06 TPS |
 
 Gemma is one main model. Its small Q8 MTP GGUF is a speculative-decoding helper, not a second chat model. Both files are loaded together when Gemma is selected.
+
+The last six models fit fully in 8 GB of VRAM, so no experts run on the CPU. Qwen3 4B and Qwen3-VL 4B are the FLUX.2 and FLUX.3 text encoder files, listed as chat models without a second download. `benchmark-model.ps1` sends a raw prompt, which Nemotron 3 Nano 4B answers with an immediate end token (0 TPS), so its speed was measured through `/v1/chat/completions`.
 
 Short replies can report lower TPS because startup/prompt overhead dominates. Longer generations are the useful performance measurement.
 
@@ -335,7 +344,7 @@ The configured [`APEX-I-Nano` GGUF](https://huggingface.co/mudler/Nemotron-3-Nan
 
 This is not NVIDIA's reference/native-video deployment. NVIDIA specifies at least an RTX 5090 32 GB for the official 21 GB NVFP4 checkpoint, 48 GB for FP8, or an H100 80 GB for BF16. The reference vLLM pipeline samples video at up to 1–2 FPS / 128–256 frames and can process embedded audio. On the 8 GB/32 GB profile, the desktop app uniformly samples four 384×384 frames across the complete clip and submits them through CRADIO as an ordered image sequence, while the first embedded audio track is submitted separately through Parakeet. This avoids llama.cpp's long-video context/RAM failure while preserving local video+speech Q&A, but temporal accuracy may differ from the official vLLM/TensorRT pipeline.
 
-Use the **Think** menu in the Chat message box. Turning it off sends `chat_template_kwargs.enable_thinking=false`; turning it on sends `true`. The switch applies to all four chat models, not just Nemotron. The same field is available to external API clients. Attach one supported file per desktop message:
+Use the **Think** menu in the Chat message box. Turning it off sends `chat_template_kwargs.enable_thinking=false`; turning it on sends `true`. The switch applies to every reasoning model except LFM2.5, which always reasons. The same field is available to external API clients. Attach one supported file per desktop message:
 
 | Input | Desktop limit | Formats |
 | --- | ---: | --- |
@@ -369,7 +378,7 @@ Gemma matches Inkling's accuracy at 3.5x the speed, so it stays the default. Qwe
 
 ## Reasoning and context use
 
-All five chat models expose a thinking channel, so `supportsReasoning` is set for each of them in `Configuration/models.json` and the **Think** menu is live for all five.
+Every chat model except Qwen3-VL 4B exposes a thinking channel, so `supportsReasoning` is set for them in `Configuration/models.json` and the **Think** menu is live. LFM2.5 ignores `enable_thinking`: its template has no switch, so it reasons before every answer even with thinking off.
 
 ### Every request defaults to non-thinking
 
@@ -427,6 +436,12 @@ This section provides complete, production-ready documentation of the OpenAI-com
 | `qwen4-35b-a3b` | Text (LLM) | llama.cpp b12973 (CUDA) | Qwen4 35B A3B, UD-Q4_K_XL, 128K context, 29.6 TPS, vision-capable |
 | `qwen3.6-35b-a3b` | Text (LLM) | llama.cpp (CUDA) | Qwen3.6 35B A3B, Q4_K_M, 41.18 TPS, vision-capable |
 | `nemotron-3-nano-omni-30b-a3b` | Text output, omni input | llama.cpp (CUDA/CPU) | Nemotron 3 Nano Omni community GGUF; text, image, audio, and video understanding with optional reasoning |
+| `lfm2.5-8b-a1b` | Text (LLM) | llama.cpp (CUDA) | LFM2.5 8B A1B, Q4_K_M, 32K context, 140 TPS (fastest), always reasons |
+| `qwen3-4b` | Text (LLM) | llama.cpp (CUDA) | Qwen3 4B, Q4_K_M, 32K context, 62 TPS |
+| `qwen3-vl-4b` | Text (LLM) | llama.cpp (CUDA) | Qwen3-VL 4B Instruct, Q4_K_M, 32K context, 60 TPS, text only |
+| `nemotron-3-nano-4b` | Text (LLM) | llama.cpp (CUDA) | Nemotron 3 Nano 4B, Q8_0, 32K context, 45 TPS |
+| `qwen3.5-4b` | Text (LLM) | llama.cpp (CUDA) | Qwen3.5 4B, Q8_0, 32K context, 37 TPS, vision-capable |
+| `qwen3.5-9b` | Text (LLM) | llama.cpp (CUDA) | Qwen3.5 9B, Q4_K_M, 32K context, 31 TPS, vision-capable |
 | `flux.3-image-klein` | Image | stable-diffusion.cpp (CUDA) | FLUX.3 Image Klein 5.6B, Q4_K, 16-step distilled, Qwen3-VL 4B encoder (default) |
 | `flux.2-klein-4b` | Image | stable-diffusion.cpp (CUDA) | FLUX.2 Klein 4B, Q4_0, four-step distilled (fastest) |
 | `fastwan2.2-ti2v-5b` | Video | FastVideo (WSL/CUDA) | FastWan2.2 TI2V 5B, FP8, three-step generation |
@@ -594,9 +609,9 @@ Returned when no model of the appropriate type is loaded.
 
 ### `POST /v1/chat/completions`
 
-Standard OpenAI chat completions endpoint. Supports both streaming (SSE) and non-streaming responses. Qwen and Gemma accept text and images. Nemotron Omni accepts interleaved text, image, audio, and video content.
+Standard OpenAI chat completions endpoint. Supports both streaming (SSE) and non-streaming responses. Gemma, Inkling, Qwen4, Qwen3.6 and Qwen3.5 accept text and images. Nemotron Omni accepts interleaved text, image, audio, and video content.
 
-**Prerequisite:** A text model (`qwen4-35b-a3b`, `qwen3.6-35b-a3b`, `gemma-4-26b-a4b`, or `nemotron-3-nano-omni-30b-a3b`) must be loaded.
+**Prerequisite:** A text model from [Model identifiers](#model-identifiers) must be loaded.
 
 #### Request body — Text only
 
@@ -691,7 +706,7 @@ Use `input_audio` or `input_video`; `data` accepts either raw base64 or a data U
 | `stream` | `boolean` | No | `false` | Enable SSE streaming |
 | `stream_options` | `object` | No | — | Set `{"include_usage": true}` for usage in final SSE chunk (auto-injected by proxy) |
 | `temperature` | `number` | No | `0.2` | Sampling temperature |
-| `chat_template_kwargs.enable_thinking` | `boolean` | No | `false` | Enables or disables the reasoning trace on any of the four chat models; the proxy injects `false` when the field is absent |
+| `chat_template_kwargs.enable_thinking` | `boolean` | No | `false` | Enables or disables the reasoning trace on chat models that support it (LFM2.5 always reasons); the proxy injects `false` when the field is absent |
 | `reasoning_budget_tokens` | `integer` | No | `-1` (unbounded) | Caps the thinking channel at N tokens so the visible answer is still produced; also accepted as `thinking_budget_tokens` |
 
 ##### Multimodal content array items
@@ -1798,7 +1813,7 @@ Invoke-RestMethod `
     -Body $body
 ```
 
-Text model IDs are `inkling-2-mini`, `gemma-4-26b-a4b`, `qwen4-35b-a3b`, `qwen3.6-35b-a3b` and `nemotron-3-nano-omni-30b-a3b`; image model IDs are `flux.3-image-klein` and `flux.2-klein-4b`; the video model ID is `fastwan2.2-ti2v-5b`. Audio endpoints accept `kokoro-82m` and `parakeet-tdt-0.6b-v3`. Requests from the built-in UI are labeled **Desktop**; requests from other processes are labeled **External**.
+Text model IDs are `inkling-2-mini`, `gemma-4-26b-a4b`, `qwen4-35b-a3b`, `qwen3.6-35b-a3b`, `nemotron-3-nano-omni-30b-a3b`, `lfm2.5-8b-a1b`, `qwen3.5-9b`, `qwen3.5-4b`, `nemotron-3-nano-4b`, `qwen3-4b` and `qwen3-vl-4b`; image model IDs are `flux.3-image-klein` and `flux.2-klein-4b`; the video model ID is `fastwan2.2-ti2v-5b`. Audio endpoints accept `kokoro-82m` and `parakeet-tdt-0.6b-v3`. Requests from the built-in UI are labeled **Desktop**; requests from other processes are labeled **External**.
 
 Load the relevant STT or TTS model in the app, then use its OpenAI-compatible speech endpoint. The first version intentionally uses WAV for both input and output:
 

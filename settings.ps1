@@ -24,3 +24,6 @@ $InklingModelPath = 'E:\Models\Inkling-2-Mini\Inkling-2-Mini-UD-Q4_K_XL.gguf'
 $InklingVisionProjectorPath = 'E:\Models\Inkling-2-Mini\mmproj-F16.gguf'
 $Qwen4ModelPath = 'E:\Models\Qwen4-35B-A3B\UD-Q4_K_XL\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'
 $Qwen4VisionProjectorPath = 'E:\Models\Qwen4-35B-A3B\mmproj-F16.gguf'
+$Lfm25ModelPath = 'E:\Models\LFM2.5-8B-A1B\LFM2.5-8B-A1B-Q4_K_M.gguf'
+# Shared with LM Studio, whose models folder is a junction to E:\Models\LMStudio.
+$LmStudioModelRoot = 'E:\Models\LMStudio\lmstudio-community'
