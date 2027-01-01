@@ -1251,6 +1251,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Role = "assistant",
             Author = model.DisplayName,
             ModelId = model.Id,
+            IsGenerating = true,
         };
         Messages.Add(assistantMessage);
         int sessionVersion = _chatSessionVersion;
@@ -1325,6 +1326,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             decodeStopwatch.Stop();
             _generationCancellation.Dispose();
             _generationCancellation = null;
+            assistantMessage.IsGenerating = false;
             IsGenerating = false;
         }
 
