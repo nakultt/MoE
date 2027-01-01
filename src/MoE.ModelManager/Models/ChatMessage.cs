@@ -25,7 +25,15 @@ public sealed partial class ChatMessage : ObservableObject
     /// Gets or sets the message content.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWaitingForAnswer))]
     public partial string Content { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the model is still writing this message.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWaitingForAnswer))]
+    public partial bool IsGenerating { get; set; }
 
     /// <summary>
     /// Gets or sets the thinking-channel text streamed before the answer.
@@ -110,6 +118,11 @@ public sealed partial class ChatMessage : ObservableObject
     /// Gets a value indicating whether a thinking trace was captured for this message.
     /// </summary>
     public bool HasReasoning => !string.IsNullOrWhiteSpace(Reasoning);
+
+    /// <summary>
+    /// Gets a value indicating whether the reply was requested but no answer text has arrived yet.
+    /// </summary>
+    public bool IsWaitingForAnswer => IsGenerating && string.IsNullOrWhiteSpace(Content);
 
     /// <summary>
     /// Gets the visible attachment label for a multimodal message.

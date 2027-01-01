@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="MSTest" Version="4.0.2" />
   </ItemGroup>
 
@@ -32,6 +33,7 @@
     <Compile Include="..\MoE.ModelManager\Services\RequestTelemetryService.cs" Link="Source\RequestTelemetryService.cs" />
     <Compile Include="..\MoE.ModelManager\Models\AppSettings.cs" Link="Source\AppSettings.cs" />
     <Compile Include="..\MoE.ModelManager\Models\ChatConversation.cs" Link="Source\ChatConversation.cs" />
+    <Compile Include="..\MoE.ModelManager\Models\ChatMessage.cs" Link="Source\ChatMessage.cs" />
     <Compile Include="..\MoE.ModelManager\Models\ChatConversationSummary.cs" Link="Source\ChatConversationSummary.cs" />
     <Compile Include="..\MoE.ModelManager\Models\StoredChatMessage.cs" Link="Source\StoredChatMessage.cs" />
     <Compile Include="..\MoE.ModelManager\Services\AppSettingsService.cs" Link="Source\AppSettingsService.cs" />

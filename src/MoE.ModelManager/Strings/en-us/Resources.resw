@@ -57,6 +57,8 @@
   <data name="ChatEmptyTitle.Text" xml:space="preserve"><value>Start a conversation</value></data>
   <data name="ChatEmptyHint.Text" xml:space="preserve"><value>Load a model, then ask anything. Replies stream locally from your GPU and are saved to History.</value></data>
   <data name="ThinkingTraceExpander.Header" xml:space="preserve"><value>Thinking</value></data>
+  <data name="ReplyPreparingText.Text" xml:space="preserve"><value>Preparing reply…</value></data>
+  <data name="ReplyThinkingText.Text" xml:space="preserve"><value>Thinking…</value></data>
   <data name="CopyMessageButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Copy reply</value></data>
   <data name="CopyMessageButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copy</value></data>
   <data name="RegenerateMessageButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Regenerate reply</value></data>
