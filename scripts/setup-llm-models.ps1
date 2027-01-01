@@ -144,6 +144,32 @@ if (Test-Path -LiteralPath $qwen4Mmproj) {
 }
 
 # ---------------------------------------------------------------------------
+# Small models that fit fully in 8 GB of VRAM
+# ---------------------------------------------------------------------------
+# Qwen3 4B and Qwen3-VL 4B are not listed: they are the FLUX text encoders from install-image-model.ps1.
+# The lmstudio-community files use LM Studio's folder layout, so both apps share one copy.
+Write-Host "`n=== Small models (fully on the GPU) ===" -ForegroundColor Cyan
+$smallModels = @(
+    @{ Repo = 'LiquidAI/LFM2.5-8B-A1B-GGUF'; Directory = 'LFM2.5-8B-A1B'; Files = @('LFM2.5-8B-A1B-Q4_K_M.gguf') }
+    @{ Repo = 'lmstudio-community/Qwen3.5-9B-GGUF'; Directory = 'LMStudio\lmstudio-community\Qwen3.5-9B-GGUF'; Files = @('Qwen3.5-9B-Q4_K_M.gguf', 'mmproj-Qwen3.5-9B-BF16.gguf') }
+    @{ Repo = 'lmstudio-community/Qwen3.5-4B-GGUF'; Directory = 'LMStudio\lmstudio-community\Qwen3.5-4B-GGUF'; Files = @('Qwen3.5-4B-Q8_0.gguf', 'mmproj-Qwen3.5-4B-BF16.gguf') }
+    @{ Repo = 'lmstudio-community/NVIDIA-Nemotron-3-Nano-4B-GGUF'; Directory = 'LMStudio\lmstudio-community\NVIDIA-Nemotron-3-Nano-4B-GGUF'; Files = @('NVIDIA-Nemotron-3-Nano-4B-Q8_0.gguf') }
+)
+foreach ($small in $smallModels) {
+    $smallDir = Join-Path $ModelRoot $small.Directory
+    New-Item -ItemType Directory -Force -Path $smallDir | Out-Null
+    foreach ($file in $small.Files) {
+        if (Test-Path -LiteralPath (Join-Path $smallDir $file)) {
+            Write-Host "$file already present."
+        } else {
+            Write-Host "Downloading $file..."
+            hf download $small.Repo $file --local-dir $smallDir
+            if ($LASTEXITCODE -ne 0) { throw "$file download failed." }
+        }
+    }
+}
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 Write-Host "`n=== Download summary ===" -ForegroundColor Green
@@ -157,5 +183,6 @@ Write-Host "Inkling model:     $inklingModel"
 Write-Host "Inkling projector: $inklingMmproj"
 Write-Host "Qwen4 model:       $qwen4Model"
 Write-Host "Qwen4 projector:   $qwen4Mmproj"
+foreach ($small in $smallModels) { Write-Host "Small model:       $(Join-Path $ModelRoot $small.Directory)" }
 Write-Host ''
 Write-Host 'If these paths do not match Configuration\models.json, update the JSON file.'
