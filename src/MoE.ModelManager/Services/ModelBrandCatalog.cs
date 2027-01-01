@@ -18,6 +18,7 @@ internal static class ModelBrandCatalog
         ("wan", "wan.png", "Wan"),
         ("kokoro", "kokoro.png", "hexgrad"),
         ("inkling", "thinkingmachines.png", "Thinking Machines Lab"),
+        ("lfm", "liquid.png", "Liquid AI"),
     ];
 
     /// <summary>

@@ -16,6 +16,7 @@ public sealed class ModelBrandCatalogTests
     [DataRow("kokoro", "kokoro.png", "hexgrad")]
     [DataRow("flux.3-image-klein", "flux.png", "Black Forest Labs")]
     [DataRow("fastwan2.2-ti2v-5b", "wan.png", "Wan")]
+    [DataRow("lfm2.5-8b-a1b", "liquid.png", "Liquid AI")]
     [DataRow("FLUX.3 Image Klein", "flux.png", "Black Forest Labs")]
     [TestMethod]
     public void GetLogo_KnownModel_ReturnsPublisherLogo(string modelKey, string asset, string publisher)

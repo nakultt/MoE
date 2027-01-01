@@ -59,6 +59,7 @@ const brands = [
   ['wan.png', 'wan.png', '#FFFFFF', 0.82, false],
   ['kokoro.png', 'kokoro.png', '#000000', 1, true],
   ['thinkingmachines.png', 'thinkingmachines.png', '#FFFFFF', 1, true],
+  ['liquid.png', 'liquid.svg', '#FFFFFF', 0.64, false],
 ];
 
 async function render(page, html, width, height, out) {
