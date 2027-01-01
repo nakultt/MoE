@@ -26,6 +26,7 @@ trademarks of their owners and are used only for that purpose.
 | `brands/gemma.svg` | Gemma (Google) | [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT) |
 | `brands/nvidia.svg` | NVIDIA (Nemotron, Parakeet) | [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT) |
 | `brands/flux.svg` | FLUX (Black Forest Labs) | [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT) |
+| `brands/liquid.svg` | Liquid AI (LFM) | [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT) |
 | `brands/wan.png` | Wan (Alibaba Wan team) | [Wan-AI on Hugging Face](https://huggingface.co/Wan-AI) |
 | `brands/kokoro.png` | Kokoro (hexgrad) | [hexgrad on Hugging Face](https://huggingface.co/hexgrad) |
 | `brands/thinkingmachines.png` | Thinking Machines Lab (Inkling) | [thinkingmachines on Hugging Face](https://huggingface.co/thinkingmachines) |
